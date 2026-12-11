@@ -31,7 +31,10 @@
     }
   }
 
-  if (isInstalledApp) return;
+  if (isInstalledApp) {
+    setUpRefreshButton();
+    return;
+  }
 
   if (wasDismissed()) {
     // Also keep Chrome's own install mini-infobar away.
@@ -100,4 +103,49 @@
   });
 
   addEventListener("appinstalled", hideBanner);
+
+  // ---- Refresh button (installed app only) ----
+  // An installed app has no reload button, so the settings menu gets one.
+  // It looks for a new version of the service worker, waits for it to take
+  // over, and reloads; the service worker then fetches the newest files.
+
+  function setUpRefreshButton() {
+    const section = document.getElementById("refreshSection");
+    const button = document.getElementById("refreshBtn");
+    const note = document.getElementById("refreshNote");
+    section.hidden = false;
+
+    button.addEventListener("click", async () => {
+      if (!navigator.onLine) {
+        note.textContent = "You're offline. Connect to the internet and try again.";
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Refreshing…";
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration();
+        if (registration) {
+          await registration.update();
+          await waitUntilActive(registration.installing || registration.waiting);
+        }
+      } catch (err) {
+        console.warn("Checking for an update failed:", err);
+      }
+      location.reload();
+    });
+  }
+
+  // Resolve once a newly found service worker is active (or after 5 s).
+  function waitUntilActive(worker) {
+    if (!worker) return Promise.resolve();
+    return new Promise((resolve) => {
+      const timeout = setTimeout(resolve, 5000);
+      worker.addEventListener("statechange", () => {
+        if (worker.state === "activated" || worker.state === "redundant") {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+    });
+  }
 })();

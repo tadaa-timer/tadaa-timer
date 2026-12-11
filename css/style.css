@@ -856,3 +856,38 @@ body {
   font-size: 0.9rem;
   cursor: pointer;
 }
+
+/* ---- Refresh button in the settings (installed app only) ---- */
+
+#refreshSection {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+#refreshSection[hidden] {
+  display: none;
+}
+
+#refreshBtn {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid #ccc;
+  border-radius: 10px;
+  background: #fff;
+  color: #222;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#refreshBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#refreshNote {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: #666;
+}

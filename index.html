@@ -59,6 +59,11 @@
         <label><input type="radio" name="kid" value="boy" /> Boy</label>
         <label><input type="radio" name="kid" value="girl" /> Girl</label>
       </fieldset>
+      <!-- Shown only in the installed app, which has no reload button. -->
+      <div id="refreshSection" hidden>
+        <button id="refreshBtn" type="button">↻ Refresh app</button>
+        <p id="refreshNote">Loads the newest version.</p>
+      </div>
     </div>
 
     <div id="timer" aria-live="polite">60</div>

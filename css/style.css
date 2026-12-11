@@ -10,6 +10,9 @@
 
 * {
   box-sizing: border-box;
+  /* No grey box over buttons when tapped on phones; buttons have their own
+     feedback, and keyboard focus still shows an outline. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -119,9 +122,16 @@ body {
   transition: transform 300ms ease;
 }
 
-#settingsBtn:hover,
 #settingsBtn[aria-expanded="true"] {
   transform: rotate(60deg);
+}
+
+/* Only on devices with a real mouse: on touch screens :hover sticks after a
+   tap, which kept the gear rotated after closing the menu. */
+@media (hover: hover) {
+  #settingsBtn:hover {
+    transform: rotate(60deg);
+  }
 }
 
 #settingsBtn svg {
@@ -159,7 +169,7 @@ body {
 }
 
 #settingsPanel fieldset {
-  margin: 16px 0 0;
+  margin: 0;
   padding: 0;
   border: none;
 }

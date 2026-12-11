@@ -124,7 +124,9 @@ function openSettings() {
   ambientSelect.value = ambient;
   settingsPanel.hidden = false;
   settingsBtn.setAttribute("aria-expanded", "true");
-  durationInput.focus();
+  // Focus the first setting, the selected Boy/Girl option. (Not the
+  // seconds field: on phones that would pop up the keyboard.)
+  settingsPanel.querySelector('input[name="kid"]:checked').focus();
 }
 
 function closeSettings() {

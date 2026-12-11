@@ -1,10 +1,14 @@
-// Installable app (PWA): registers the service worker and shows a banner
-// explaining how to install the app.
+// Installable app (PWA).
 //
+// In the browser: registers the service worker and shows a banner explaining
+// how to install the app.
 // - iPhone/iPad: Safari has no install button, so explain the menu steps.
 // - Android (and desktop Chrome/Edge): the browser fires
 //   `beforeinstallprompt`, so show an Install button that opens its dialog.
 // - Never shown inside the installed app, or once the banner was dismissed.
+//
+// In the installed app: keeps the screen on, and adds a "Refresh app"
+// button to the settings menu.
 
 (() => {
   if ("serviceWorker" in navigator) {
@@ -32,6 +36,7 @@
   }
 
   if (isInstalledApp) {
+    keepScreenOn();
     setUpRefreshButton();
     return;
   }
@@ -103,6 +108,39 @@
   });
 
   addEventListener("appinstalled", hideBanner);
+
+  // ---- Keep the screen on (installed app only) ----
+  // Uses the Screen Wake Lock API, so the screen doesn't dim or lock during
+  // a countdown. The browser drops the lock whenever the app is hidden, so
+  // it is requested again when the app comes back. Browsers without the API
+  // simply keep their normal screen timeout.
+
+  function keepScreenOn() {
+    if (!("wakeLock" in navigator)) return;
+    let lock = null;
+    let requesting = false;
+
+    async function requestLock() {
+      if (lock || requesting || document.visibilityState !== "visible") return;
+      requesting = true;
+      try {
+        lock = await navigator.wakeLock.request("screen");
+        lock.addEventListener("release", () => {
+          lock = null;
+        });
+      } catch {
+        // Refused, e.g. in low power mode or before the first tap; the next
+        // tap or return to the app tries again.
+      } finally {
+        requesting = false;
+      }
+    }
+
+    requestLock();
+    document.addEventListener("visibilitychange", requestLock);
+    // Some browsers only grant the lock after the user has tapped the page.
+    document.addEventListener("pointerdown", requestLock);
+  }
 
   // ---- Refresh button (installed app only) ----
   // An installed app has no reload button, so the settings menu gets one.

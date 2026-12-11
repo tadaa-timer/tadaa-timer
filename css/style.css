@@ -769,7 +769,7 @@ body {
   }
 }
 
-/* ---- Install banner (see js/install.js) ---- */
+/* ---- Install banner (see js/pwa.js) ---- */
 
 #installBanner {
   position: fixed;

@@ -1,0 +1,754 @@
+:root {
+  --sky-1: #74d8ff;
+  --sky-2: #1466d8;
+}
+
+:root.girl {
+  --sky-1: #ffc2e2;
+  --sky-2: #e64c9b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, var(--sky-1), var(--sky-2));
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  transition: background 700ms ease;
+}
+
+/* ---- Timer ---- */
+
+#timer {
+  position: relative;
+  z-index: 20;
+  font-size: clamp(7rem, 30vw, 22rem);
+  font-weight: 900;
+  line-height: 0.85;
+  color: white;
+  text-shadow:
+    0 0 14px rgba(255, 255, 255, 0.55),
+    0 12px 0 rgba(0, 0, 0, 0.11),
+    0 22px 40px rgba(0, 0, 0, 0.25);
+  user-select: none;
+  transform: scale(1);
+}
+
+#timer.tick {
+  animation: tick 0.28s ease;
+}
+
+@keyframes tick {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---- Controls ---- */
+
+#controls {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  gap: 12px;
+}
+
+#controls button {
+  font-size: 1.2rem;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  background: #fff;
+}
+
+/* ---- Settings ---- */
+
+#settingsBtn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 40;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #333;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition: transform 300ms ease;
+}
+
+#settingsBtn:hover,
+#settingsBtn[aria-expanded="true"] {
+  transform: rotate(60deg);
+}
+
+#settingsBtn svg {
+  width: 28px;
+  height: 28px;
+}
+
+#settingsPanel {
+  position: fixed;
+  top: 84px;
+  right: 20px;
+  z-index: 40;
+  width: 260px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+#settingsPanel[hidden] {
+  display: none;
+}
+
+#settingsPanel h2 {
+  margin: 0 0 14px;
+  font-size: 1.2rem;
+}
+
+#settingsPanel label,
+#settingsPanel legend {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+}
+
+#settingsPanel fieldset {
+  margin: 16px 0 0;
+  padding: 0;
+  border: none;
+}
+
+#settingsPanel fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 18px;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+#durationInput {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 1.1rem;
+  border: 2px solid #ccc;
+  border-radius: 10px;
+}
+
+/* ---- Effect layers ---- */
+
+#fx {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Every element an effect creates. `both` keeps it hidden in its starting
+   keyframe while it waits for its animation-delay. */
+.fx-item {
+  position: absolute;
+  will-change: transform, opacity;
+  pointer-events: none;
+  line-height: 1;
+  animation-fill-mode: both;
+}
+
+/* burst / rise: fly from a start point to an offset */
+.fly {
+  animation: fly var(--dur) ease-out both;
+}
+
+@keyframes fly {
+  0% {
+    transform: translate(0, 0) scale(0.3) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--ex), var(--ey)) scale(1.25) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+/* fall: rain down while spinning */
+.fall {
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  animation: fall var(--dur) linear both;
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-20vh) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(125vh) rotate(900deg);
+    opacity: 0;
+  }
+}
+
+/* race: zoom across in lanes */
+.race {
+  left: 0;
+  top: 0;
+  font-size: clamp(3.5rem, 8vw, 6rem);
+  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.24));
+  animation: race var(--dur) cubic-bezier(0.25, 0.75, 0.25, 1) both;
+}
+
+@keyframes race {
+  from {
+    transform: translateX(-25vw) translateY(var(--lane));
+  }
+  to {
+    transform: translateX(130vw) translateY(var(--lane));
+  }
+}
+
+/* launch: rockets taking off diagonally */
+.launch {
+  font-size: clamp(4rem, 9vw, 7rem);
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.22));
+  animation: launch 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes launch {
+  0% {
+    transform: translate(0, 35vh) rotate(-45deg) scale(0.6);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(55vw, -90vh) rotate(-35deg) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* loop: swoop across the sky */
+.loop {
+  font-size: clamp(4rem, 10vw, 7rem);
+  animation: loop 3.6s ease-in-out both;
+}
+
+@keyframes loop {
+  0% {
+    transform: translate(-25vw, 65vh) rotate(-15deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(45vw, 12vh) rotate(-28deg);
+  }
+  75% {
+    transform: translate(85vw, 34vh) rotate(15deg);
+  }
+  100% {
+    transform: translate(135vw, -20vh) rotate(-18deg);
+    opacity: 0;
+  }
+}
+
+/* hop: bounce across the screen */
+.hop {
+  font-size: clamp(4rem, 10vw, 7rem);
+  animation: hop 3s ease-in-out both;
+}
+
+@keyframes hop {
+  0% {
+    transform: translate(-20vw, 55vh) rotate(-8deg);
+  }
+  20% {
+    transform: translate(8vw, 25vh) rotate(8deg);
+  }
+  40% {
+    transform: translate(32vw, 55vh) rotate(-8deg);
+  }
+  60% {
+    transform: translate(58vw, 22vh) rotate(8deg);
+  }
+  80% {
+    transform: translate(82vw, 55vh) rotate(-8deg);
+  }
+  100% {
+    transform: translate(125vw, 27vh) rotate(8deg);
+  }
+}
+
+/* swim: wavy path across, facing right */
+.swim {
+  font-size: clamp(3rem, 7vw, 5rem);
+  animation: swim var(--dur) ease-in-out both;
+}
+
+@keyframes swim {
+  0% {
+    transform: translateX(-20vw) translateY(var(--y)) scaleX(-1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(50vw) translateY(calc(var(--y) - 60px)) scaleX(-1);
+  }
+  100% {
+    transform: translateX(125vw) translateY(var(--y)) scaleX(-1);
+    opacity: 0;
+  }
+}
+
+/* bounce: bouncing balls */
+.bounce {
+  font-size: clamp(3rem, 8vw, 6rem);
+  animation: bounce var(--dur) ease-in both;
+}
+
+@keyframes bounce {
+  0% {
+    transform: translate(-15vw, -20vh) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(32vw, 62vh) rotate(300deg);
+  }
+  55% {
+    transform: translate(58vw, 25vh) rotate(540deg);
+  }
+  78% {
+    transform: translate(88vw, 68vh) rotate(800deg);
+  }
+  100% {
+    transform: translate(125vw, 38vh) rotate(1080deg);
+    opacity: 0;
+  }
+}
+
+/* balloons: drawn balloons on a string */
+.balloon {
+  width: 54px;
+  height: 68px;
+  border-radius: 50% 50% 45% 45%;
+  box-shadow:
+    inset -10px -12px 0 rgba(0, 0, 0, 0.1),
+    inset 12px 10px 0 rgba(255, 255, 255, 0.25);
+  animation: balloon linear both;
+}
+
+.balloon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 66px;
+  width: 2px;
+  height: 80px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+@keyframes balloon {
+  from {
+    transform: translateY(110vh) rotate(-7deg);
+  }
+  50% {
+    transform: translateY(40vh) rotate(7deg);
+  }
+  to {
+    transform: translateY(-40vh) rotate(-7deg);
+  }
+}
+
+/* bubbles */
+.bubble {
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.17);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.5);
+  animation: bubble linear both;
+}
+
+@keyframes bubble {
+  from {
+    transform: translateY(20vh) scale(0.75);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-125vh) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* sparkles: spinning star characters */
+.sparkle {
+  text-shadow: 0 0 18px #fff176;
+  animation: sparkle 2.3s ease-out both;
+}
+
+@keyframes sparkle {
+  0% {
+    transform: translate(0, 0) scale(0.2) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1.4) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+/* flutter: zig-zag upward like a butterfly */
+.flutter {
+  font-size: clamp(2.6rem, 6vw, 4.5rem);
+  animation: flutter var(--dur) ease-in-out both;
+}
+
+@keyframes flutter {
+  0% {
+    transform: translate(0, 0) rotate(-10deg) scale(0.6);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate(var(--sway), -30vh) rotate(14deg) scale(1);
+  }
+  50% {
+    transform: translate(calc(var(--sway) * -1), -60vh) rotate(-14deg)
+      scale(1.1);
+  }
+  75% {
+    transform: translate(var(--sway), -90vh) rotate(14deg) scale(1);
+  }
+  100% {
+    transform: translate(0, -125vh) rotate(-8deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* twirl: circle around the middle */
+.twirl {
+  font-size: clamp(2.6rem, 6vw, 4.5rem);
+  animation: twirl var(--dur) ease-in-out both;
+}
+
+@keyframes twirl {
+  0% {
+    transform: rotate(var(--a)) translateX(var(--r))
+      rotate(calc(var(--a) * -1)) scale(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(calc(var(--a) + 540deg)) translateX(var(--r))
+      rotate(calc(var(--a) * -1 - 540deg)) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* spiral: wind outward from the middle */
+.spiral {
+  font-size: clamp(2.4rem, 5.5vw, 4rem);
+  animation: spiral var(--dur) ease-out both;
+}
+
+@keyframes spiral {
+  0% {
+    transform: rotate(var(--a)) translateX(0) rotate(calc(var(--a) * -1))
+      scale(0.2);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(calc(var(--a) + 720deg)) translateX(var(--r))
+      rotate(calc(var(--a) * -1 - 720deg)) scale(1.3);
+    opacity: 0;
+  }
+}
+
+/* pop: appear with a springy bounce, then vanish */
+.pop {
+  animation: pop var(--dur) ease-out both;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0) rotate(var(--rot0));
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.35) rotate(0deg);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.9) rotate(0deg);
+  }
+  60% {
+    transform: scale(1.05) rotate(0deg);
+  }
+  85% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0) rotate(var(--rot1));
+    opacity: 0;
+  }
+}
+
+/* drift: float down gently, swaying (snow, petals, parachutes) */
+.drift {
+  top: 0;
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  animation: drift var(--dur) linear both;
+}
+
+@keyframes drift {
+  0% {
+    transform: translate(0, -15vh) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate(var(--sway), 15vh) rotate(calc(var(--spin) * 0.25));
+  }
+  50% {
+    transform: translate(calc(var(--sway) * -1), 45vh)
+      rotate(calc(var(--spin) * 0.5));
+  }
+  75% {
+    transform: translate(var(--sway), 75vh) rotate(calc(var(--spin) * 0.75));
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 110vh) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+/* conveyor: rows that slide across together, like a train */
+.conveyor {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  animation: conveyor var(--dur) linear both;
+}
+
+@keyframes conveyor {
+  from {
+    transform: translateX(var(--from)) scaleX(var(--flip));
+  }
+  to {
+    transform: translateX(var(--to)) scaleX(var(--flip));
+  }
+}
+
+/* sprout: grow out of the ground and wiggle */
+.sprout {
+  transform-origin: 50% 100%;
+  animation: sprout var(--dur) ease-out both;
+}
+
+@keyframes sprout {
+  0% {
+    transform: scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.15) rotate(-6deg);
+  }
+  55% {
+    transform: scale(1) rotate(6deg);
+  }
+  70% {
+    transform: scale(1.05) rotate(-4deg);
+  }
+  85% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(-8vh);
+    opacity: 0;
+  }
+}
+
+/* spotlight: one giant emoji spins into the middle */
+.spotlight {
+  left: 50vw;
+  top: 50vh;
+  font-size: clamp(8rem, 35vmin, 20rem);
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.3));
+  animation: spotlight 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes spotlight {
+  0% {
+    transform: translate(-50%, -50%) scale(0) rotate(-540deg);
+    opacity: 0;
+  }
+  30% {
+    transform: translate(-50%, -50%) scale(1.15) rotate(10deg);
+    opacity: 1;
+  }
+  40% {
+    transform: translate(-50%, -50%) scale(0.95) rotate(-5deg);
+  }
+  50%,
+  80% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* wave: a row along the bottom doing a stadium wave */
+.wave {
+  font-size: clamp(3rem, 8vw, 6rem);
+}
+
+@keyframes waveJump {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translateY(-22vh) rotate(-12deg) scale(1.15);
+  }
+}
+
+@keyframes fadeAway {
+  to {
+    transform: translateY(12vh);
+    opacity: 0;
+  }
+}
+
+/* form: fly in to make a shape (heart, star, circle), then scatter */
+.form {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  animation: form var(--dur) cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+@keyframes form {
+  0% {
+    transform: translate(var(--sx), var(--sy)) scale(0.3) rotate(var(--rot));
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(var(--tx), var(--ty)) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--tx) * 2.5), calc(var(--ty) * 2.5))
+      scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* warp: rush outward from the middle, growing (hyperspace) */
+.warp {
+  left: 50vw;
+  top: 50vh;
+  font-size: clamp(1.6rem, 4vw, 3rem);
+  animation: warp var(--dur) ease-in both;
+}
+
+@keyframes warp {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--a)) translateX(0)
+      rotate(calc(var(--a) * -1)) scale(0.1);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(var(--a)) translateX(var(--r))
+      rotate(calc(var(--a) * -1)) scale(3);
+    opacity: 0;
+  }
+}

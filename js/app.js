@@ -1,0 +1,175 @@
+// Countdown timer and settings. Uses effects.js and animations.js.
+
+const timer = document.getElementById("timer");
+
+// ---- Settings (persisted in localStorage) ----
+
+const STORAGE_KEYS = {
+  duration: "tadaa-timer.duration",
+  kid: "tadaa-timer.kid",
+};
+const DEFAULT_DURATION = 60;
+const MAX_DURATION = 999;
+const DEFAULT_KID = "boy";
+
+function readSetting(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeSetting(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // Storage unavailable (e.g. private mode): keep the in-memory value.
+  }
+}
+
+function parseDuration(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n) || n < 1) return null;
+  return Math.min(n, MAX_DURATION);
+}
+
+let duration =
+  parseDuration(readSetting(STORAGE_KEYS.duration)) ?? DEFAULT_DURATION;
+let kid = readSetting(STORAGE_KEYS.kid) === "girl" ? "girl" : DEFAULT_KID;
+
+function applyKid() {
+  document.documentElement.classList.toggle("girl", kid === "girl");
+}
+applyKid();
+timer.textContent = duration;
+
+// ---- Countdown ----
+
+let remaining = duration;
+let celebrationStarted = false;
+let countdown = null;
+
+function tick() {
+  if (remaining <= 0) {
+    timer.textContent = "0";
+    startRandomCelebration();
+    return;
+  }
+  remaining -= 1;
+  timer.textContent = remaining;
+  timer.classList.remove("tick");
+  void timer.offsetWidth;
+  timer.classList.add("tick");
+  if (remaining === 0) startRandomCelebration();
+}
+
+function startCountdown() {
+  if (countdown || celebrationStarted) return;
+  countdown = setInterval(() => {
+    tick();
+    if (remaining <= 0) {
+      clearInterval(countdown);
+      countdown = null;
+    }
+  }, 1000);
+}
+
+function resetCountdown() {
+  if (countdown) {
+    clearInterval(countdown);
+    countdown = null;
+  }
+  clearEffects();
+  remaining = duration;
+  celebrationStarted = false;
+  timer.textContent = duration;
+  timer.style.opacity = "1";
+}
+
+function celebrate(celebration) {
+  celebrationStarted = true;
+  timer.style.opacity = "0.18";
+  playCelebration(celebration);
+}
+
+function startRandomCelebration() {
+  if (celebrationStarted) return;
+  celebrate(pick(kid === "girl" ? GIRL_ANIMATIONS : BOY_ANIMATIONS));
+}
+
+document.getElementById("startBtn").addEventListener("click", startCountdown);
+document.getElementById("resetBtn").addEventListener("click", resetCountdown);
+
+// ---- Settings menu ----
+
+const settingsBtn = document.getElementById("settingsBtn");
+const settingsPanel = document.getElementById("settingsPanel");
+const durationInput = document.getElementById("durationInput");
+const kidInputs = settingsPanel.querySelectorAll('input[name="kid"]');
+
+function openSettings() {
+  durationInput.value = duration;
+  kidInputs.forEach((input) => (input.checked = input.value === kid));
+  settingsPanel.hidden = false;
+  settingsBtn.setAttribute("aria-expanded", "true");
+  durationInput.focus();
+}
+
+function closeSettings() {
+  settingsPanel.hidden = true;
+  settingsBtn.setAttribute("aria-expanded", "false");
+}
+
+settingsBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (settingsPanel.hidden) openSettings();
+  else closeSettings();
+});
+
+document.addEventListener("click", (e) => {
+  if (!settingsPanel.hidden && !settingsPanel.contains(e.target)) {
+    closeSettings();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !settingsPanel.hidden) {
+    closeSettings();
+    settingsBtn.focus();
+  }
+});
+
+durationInput.addEventListener("change", () => {
+  const value = parseDuration(durationInput.value);
+  if (value === null) {
+    durationInput.value = duration;
+    return;
+  }
+  durationInput.value = value;
+  duration = value;
+  writeSetting(STORAGE_KEYS.duration, duration);
+  // Apply right away unless a countdown is running; otherwise the new
+  // duration is used on the next Reset.
+  if (!countdown) resetCountdown();
+});
+
+kidInputs.forEach((input) =>
+  input.addEventListener("change", () => {
+    if (!input.checked) return;
+    kid = input.value;
+    writeSetting(STORAGE_KEYS.kid, kid);
+    applyKid();
+  }),
+);
+
+// ---- Preview: index.html?play=<celebration id> plays one right away ----
+
+const previewId = new URLSearchParams(location.search).get("play");
+if (previewId) {
+  const found = [...BOY_ANIMATIONS, ...GIRL_ANIMATIONS].find(
+    (c) => c.id === previewId,
+  );
+  if (found) celebrate(found);
+  else console.warn(`No celebration with id "${previewId}"`);
+}

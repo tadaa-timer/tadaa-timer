@@ -1,4 +1,7 @@
 # tadaa-timer
+
+Live at **https://tadaa-timer.github.io**
+
 Tadaa Timer turns "just wait a minute" into a game. Set a countdown for brushing teeth, staying still or keeping quiet, or any other activity that your kid finds a challenge. When the time is up, a random surprise animation celebrates the finish. Tadaa! 🎉
 
 ## Run locally

@@ -59,6 +59,13 @@
         <label><input type="radio" name="kid" value="boy" /> Boy</label>
         <label><input type="radio" name="kid" value="girl" /> Girl</label>
       </fieldset>
+      <label for="ambientSelect" class="settings-spaced">Background</label>
+      <select id="ambientSelect">
+        <option value="water">🌊 Rising water</option>
+        <option value="flower">🌷 Growing flower</option>
+        <option value="sky">☀️ Sunny sky</option>
+        <option value="none">None</option>
+      </select>
       <!-- Shown only in the installed app, which has no reload button. -->
       <div id="refreshSection" hidden>
         <button id="refreshBtn" type="button">↻ Refresh app</button>
@@ -66,6 +73,7 @@
       </div>
     </div>
 
+    <canvas id="ambient" aria-hidden="true"></canvas>
     <div id="timer" aria-live="polite">60</div>
     <div id="scene"></div>
     <canvas id="fx"></canvas>
@@ -87,6 +95,7 @@
 
     <script src="js/pwa.js"></script>
     <script src="js/effects.js"></script>
+    <script src="js/ambient.js"></script>
     <script src="js/animations.js"></script>
     <script src="js/app.js"></script>
   </body>

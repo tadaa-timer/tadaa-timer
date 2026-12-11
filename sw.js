@@ -6,7 +6,7 @@
 // browser to check for a new version of this file, then reloads.
 // Bump CACHE_VERSION when the list of files below changes.
 
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const CACHE_NAME = `tadaa-timer-${CACHE_VERSION}`;
 
 const APP_FILES = [
@@ -15,6 +15,7 @@ const APP_FILES = [
   "manifest.webmanifest",
   "css/style.css",
   "js/effects.js",
+  "js/ambient.js",
   "js/animations.js",
   "js/pwa.js",
   "js/app.js",

@@ -1,4 +1,4 @@
-// Countdown timer and settings. Uses effects.js and animations.js.
+// Countdown timer and settings. Uses effects.js, animations.js and ambient.js.
 
 const timer = document.getElementById("timer");
 
@@ -7,10 +7,12 @@ const timer = document.getElementById("timer");
 const STORAGE_KEYS = {
   duration: "tadaa-timer.duration",
   kid: "tadaa-timer.kid",
+  ambient: "tadaa-timer.ambient",
 };
 const DEFAULT_DURATION = 60;
 const MAX_DURATION = 999;
 const DEFAULT_KID = "boy";
+const DEFAULT_AMBIENT = "water";
 
 function readSetting(key) {
   try {
@@ -37,11 +39,14 @@ function parseDuration(value) {
 let duration =
   parseDuration(readSetting(STORAGE_KEYS.duration)) ?? DEFAULT_DURATION;
 let kid = readSetting(STORAGE_KEYS.kid) === "girl" ? "girl" : DEFAULT_KID;
+let ambient = readSetting(STORAGE_KEYS.ambient);
+if (!Ambient.SCENE_NAMES.includes(ambient)) ambient = DEFAULT_AMBIENT;
 
 function applyKid() {
   document.documentElement.classList.toggle("girl", kid === "girl");
 }
 applyKid();
+Ambient.setScene(ambient);
 timer.textContent = duration;
 
 // ---- Countdown ----
@@ -66,6 +71,7 @@ function tick() {
 
 function startCountdown() {
   if (countdown || celebrationStarted) return;
+  Ambient.start((duration - remaining) / duration, remaining);
   countdown = setInterval(() => {
     tick();
     if (remaining <= 0) {
@@ -85,11 +91,14 @@ function resetCountdown() {
   celebrationStarted = false;
   timer.textContent = duration;
   timer.style.opacity = "1";
+  Ambient.setProgress(0);
+  Ambient.setVisible(true);
 }
 
 function celebrate(celebration) {
   celebrationStarted = true;
   timer.style.opacity = "0.18";
+  Ambient.setVisible(false);
   playCelebration(celebration);
 }
 
@@ -107,10 +116,12 @@ const settingsBtn = document.getElementById("settingsBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const durationInput = document.getElementById("durationInput");
 const kidInputs = settingsPanel.querySelectorAll('input[name="kid"]');
+const ambientSelect = document.getElementById("ambientSelect");
 
 function openSettings() {
   durationInput.value = duration;
   kidInputs.forEach((input) => (input.checked = input.value === kid));
+  ambientSelect.value = ambient;
   settingsPanel.hidden = false;
   settingsBtn.setAttribute("aria-expanded", "true");
   durationInput.focus();
@@ -162,6 +173,12 @@ kidInputs.forEach((input) =>
     applyKid();
   }),
 );
+
+ambientSelect.addEventListener("change", () => {
+  ambient = ambientSelect.value;
+  writeSetting(STORAGE_KEYS.ambient, ambient);
+  Ambient.setScene(ambient);
+});
 
 // ---- Preview: index.html?play=<celebration id> plays one right away ----
 

@@ -3,13 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Countdown</title>
+    <title>Tadaa Timer</title>
     <style>
       :root {
         --sky-1: #74d8ff;
         --sky-2: #1466d8;
         --night-1: #171a52;
         --night-2: #07091f;
+      }
+
+      :root.girl {
+        --sky-1: #ffc2e2;
+        --sky-2: #e64c9b;
       }
 
       * {
@@ -376,12 +381,116 @@
         font-weight: bold;
         background: #fff;
       }
+
+      #settingsBtn {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 40;
+        width: 52px;
+        height: 52px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.9);
+        color: #333;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        transition: transform 300ms ease;
+      }
+      #settingsBtn:hover,
+      #settingsBtn[aria-expanded="true"] {
+        transform: rotate(60deg);
+      }
+      #settingsBtn svg {
+        width: 28px;
+        height: 28px;
+      }
+
+      #settingsPanel {
+        position: fixed;
+        top: 84px;
+        right: 20px;
+        z-index: 40;
+        width: 260px;
+        padding: 18px 20px;
+        border-radius: 16px;
+        background: #fff;
+        color: #222;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      }
+      #settingsPanel[hidden] {
+        display: none;
+      }
+      #settingsPanel h2 {
+        margin: 0 0 14px;
+        font-size: 1.2rem;
+      }
+      #settingsPanel label,
+      #settingsPanel legend {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: bold;
+      }
+      #settingsPanel fieldset {
+        margin: 16px 0 0;
+        padding: 0;
+        border: none;
+      }
+      #settingsPanel fieldset label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: 18px;
+        font-weight: normal;
+        cursor: pointer;
+      }
+      #durationInput {
+        width: 100%;
+        padding: 8px 10px;
+        font-size: 1.1rem;
+        border: 2px solid #ccc;
+        border-radius: 10px;
+      }
     </style>
   </head>
   <body>
     <div id="controls">
       <button id="startBtn">Start</button>
       <button id="resetBtn">Reset</button>
+    </div>
+
+    <button
+      id="settingsBtn"
+      aria-label="Settings"
+      aria-expanded="false"
+      aria-controls="settingsPanel"
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"
+        />
+      </svg>
+    </button>
+
+    <div id="settingsPanel" role="dialog" aria-label="Settings" hidden>
+      <h2>Settings</h2>
+      <label for="durationInput">Seconds</label>
+      <input
+        id="durationInput"
+        type="number"
+        min="1"
+        max="999"
+        step="1"
+        inputmode="numeric"
+      />
+      <fieldset>
+        <legend>For a</legend>
+        <label><input type="radio" name="kid" value="boy" /> Boy</label>
+        <label><input type="radio" name="kid" value="girl" /> Girl</label>
+      </fieldset>
     </div>
 
     <div id="timer" aria-live="polite">60</div>
@@ -394,7 +503,48 @@
       const canvas = document.getElementById("fx");
       const ctx = canvas.getContext("2d");
 
-      let remaining = 60;
+      // ---- Settings (persisted in localStorage) ----
+      const STORAGE_KEYS = {
+        duration: "tadaa-timer.duration",
+        kid: "tadaa-timer.kid",
+      };
+      const DEFAULT_DURATION = 60;
+      const MAX_DURATION = 999;
+      const DEFAULT_KID = "boy";
+
+      function readSetting(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch {
+          return null;
+        }
+      }
+      function writeSetting(key, value) {
+        try {
+          localStorage.setItem(key, String(value));
+        } catch {
+          // Storage unavailable (e.g. private mode): keep the in-memory value.
+        }
+      }
+
+      function parseDuration(value) {
+        const n = Math.round(Number(value));
+        if (!Number.isFinite(n) || n < 1) return null;
+        return Math.min(n, MAX_DURATION);
+      }
+
+      let duration =
+        parseDuration(readSetting(STORAGE_KEYS.duration)) ?? DEFAULT_DURATION;
+      let kid =
+        readSetting(STORAGE_KEYS.kid) === "girl" ? "girl" : DEFAULT_KID;
+
+      function applyKid() {
+        document.documentElement.classList.toggle("girl", kid === "girl");
+      }
+      applyKid();
+      timer.textContent = duration;
+
+      let remaining = duration;
       let celebrationStarted = false;
       let particles = [];
       let rafId = null;
@@ -454,9 +604,9 @@
           countdown = null;
         }
         clearScene();
-        remaining = 60;
+        remaining = duration;
         celebrationStarted = false;
-        timer.textContent = "60";
+        timer.textContent = duration;
         timer.style.opacity = "1";
         document.body.style.background = "";
       }
@@ -467,6 +617,64 @@
       document
         .getElementById("resetBtn")
         .addEventListener("click", resetCountdown);
+
+      // ---- Settings menu ----
+      const settingsBtn = document.getElementById("settingsBtn");
+      const settingsPanel = document.getElementById("settingsPanel");
+      const durationInput = document.getElementById("durationInput");
+      const kidInputs = settingsPanel.querySelectorAll('input[name="kid"]');
+
+      function openSettings() {
+        durationInput.value = duration;
+        kidInputs.forEach((input) => (input.checked = input.value === kid));
+        settingsPanel.hidden = false;
+        settingsBtn.setAttribute("aria-expanded", "true");
+        durationInput.focus();
+      }
+      function closeSettings() {
+        settingsPanel.hidden = true;
+        settingsBtn.setAttribute("aria-expanded", "false");
+      }
+
+      settingsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (settingsPanel.hidden) openSettings();
+        else closeSettings();
+      });
+      document.addEventListener("click", (e) => {
+        if (!settingsPanel.hidden && !settingsPanel.contains(e.target)) {
+          closeSettings();
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !settingsPanel.hidden) {
+          closeSettings();
+          settingsBtn.focus();
+        }
+      });
+
+      durationInput.addEventListener("change", () => {
+        const value = parseDuration(durationInput.value);
+        if (value === null) {
+          durationInput.value = duration;
+          return;
+        }
+        durationInput.value = value;
+        duration = value;
+        writeSetting(STORAGE_KEYS.duration, duration);
+        // Apply right away unless a countdown is running; otherwise the
+        // new duration is used on the next Reset.
+        if (!countdown) resetCountdown();
+      });
+
+      kidInputs.forEach((input) =>
+        input.addEventListener("change", () => {
+          if (!input.checked) return;
+          kid = input.value;
+          writeSetting(STORAGE_KEYS.kid, kid);
+          applyKid();
+        }),
+      );
 
       function rand(min, max) {
         return Math.random() * (max - min) + min;

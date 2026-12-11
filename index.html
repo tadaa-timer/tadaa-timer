@@ -2,8 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Tadaa Timer</title>
+    <meta
+      name="description"
+      content="A playful countdown timer for kids that ends with a surprise animation."
+    />
+    <meta name="theme-color" content="#1466d8" />
+
+    <!-- Installable app (PWA) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tadaa" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -47,6 +65,22 @@
     <div id="scene"></div>
     <canvas id="fx"></canvas>
 
+    <div
+      id="installBanner"
+      role="region"
+      aria-label="Install Tadaa Timer"
+      hidden
+    >
+      <img src="icons/icon-192.png" alt="" width="48" height="48" />
+      <div class="install-text">
+        <strong>Install Tadaa Timer</strong>
+        <p id="installMessage"></p>
+      </div>
+      <button id="installBtn" type="button" hidden>Install</button>
+      <button id="installClose" type="button" aria-label="Dismiss">✕</button>
+    </div>
+
+    <script src="js/install.js"></script>
     <script src="js/effects.js"></script>
     <script src="js/animations.js"></script>
     <script src="js/app.js"></script>

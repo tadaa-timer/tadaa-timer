@@ -65,7 +65,7 @@ body {
 
 #controls {
   position: fixed;
-  top: 20px;
+  top: calc(20px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
@@ -87,8 +87,8 @@ body {
 
 #settingsBtn {
   position: fixed;
-  top: 20px;
-  right: 20px;
+  top: calc(20px + env(safe-area-inset-top));
+  right: calc(20px + env(safe-area-inset-right));
   z-index: 40;
   width: 52px;
   height: 52px;
@@ -116,8 +116,8 @@ body {
 
 #settingsPanel {
   position: fixed;
-  top: 84px;
-  right: 20px;
+  top: calc(84px + env(safe-area-inset-top));
+  right: calc(20px + env(safe-area-inset-right));
   z-index: 40;
   width: 260px;
   padding: 18px 20px;
@@ -751,4 +751,92 @@ body {
       rotate(calc(var(--a) * -1)) scale(3);
     opacity: 0;
   }
+}
+
+/* ---- Install banner (see js/install.js) ---- */
+
+#installBanner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(540px, calc(100vw - 24px));
+  padding: 14px 14px 14px 16px;
+  border-radius: 18px;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  transform: translateX(-50%);
+  animation: bannerIn 400ms ease-out;
+}
+
+#installBanner[hidden] {
+  display: none;
+}
+
+@keyframes bannerIn {
+  from {
+    transform: translate(-50%, 30px);
+    opacity: 0;
+  }
+}
+
+#installBanner img {
+  flex: none;
+  border-radius: 11px;
+}
+
+.install-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.install-text p {
+  margin: 2px 0 0;
+}
+
+.install-text svg {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.15em;
+  color: #0a84ff;
+}
+
+#installBtn {
+  flex: none;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
+  background: #1466d8;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+:root.girl #installBtn {
+  background: #e64c9b;
+}
+
+#installBtn[hidden] {
+  display: none;
+}
+
+#installClose {
+  flex: none;
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f1f3f5;
+  color: #555;
+  font-size: 0.9rem;
+  cursor: pointer;
 }

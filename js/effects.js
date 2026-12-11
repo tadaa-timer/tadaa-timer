@@ -107,12 +107,16 @@ const CANVAS_DURATION = 5200;
 let canvasLayers = [];
 let rafId = null;
 
+// Height of the effect area. The canvas is sized by CSS, which (unlike
+// innerHeight) also covers the bottom of the screen in the installed iPhone
+// app; see the display-mode rule in style.css.
+let viewHeight = innerHeight;
+
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewHeight = canvas.clientHeight || innerHeight;
   canvas.width = Math.floor(innerWidth * dpr);
-  canvas.height = Math.floor(innerHeight * dpr);
-  canvas.style.width = innerWidth + "px";
-  canvas.style.height = innerHeight + "px";
+  canvas.height = Math.floor(viewHeight * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 resizeCanvas();
@@ -124,7 +128,7 @@ function addCanvasLayer(draw, duration = CANVAS_DURATION) {
 }
 
 function renderCanvas(now) {
-  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  ctx.clearRect(0, 0, innerWidth, viewHeight);
   canvasLayers = canvasLayers.filter((l) => now - l.start < l.duration);
   for (const layer of canvasLayers) {
     ctx.save();
@@ -132,7 +136,7 @@ function renderCanvas(now) {
     ctx.restore();
   }
   rafId = canvasLayers.length ? requestAnimationFrame(renderCanvas) : null;
-  if (!rafId) ctx.clearRect(0, 0, innerWidth, innerHeight);
+  if (!rafId) ctx.clearRect(0, 0, innerWidth, viewHeight);
 }
 
 // Remove everything a celebration added.
@@ -141,7 +145,7 @@ function clearEffects() {
   canvasLayers = [];
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
-  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  ctx.clearRect(0, 0, innerWidth, viewHeight);
   document.body.style.background = "";
 }
 
@@ -426,7 +430,7 @@ const EFFECTS = {
   // Circle around the middle.
   twirl(o) {
     const c = { count: 26, ...o };
-    const unit = Math.min(innerWidth, innerHeight) / 100;
+    const unit = Math.min(innerWidth, viewHeight) / 100;
     for (let i = 0; i < c.count; i++) {
       spawn(
         "twirl",
@@ -448,7 +452,7 @@ const EFFECTS = {
   // Wind outward from the middle in a spiral.
   spiral(o) {
     const c = { count: 36, ...o };
-    const unit = Math.min(innerWidth, innerHeight) / 100;
+    const unit = Math.min(innerWidth, viewHeight) / 100;
     for (let i = 0; i < c.count; i++) {
       spawn(
         "spiral",
@@ -581,7 +585,7 @@ const EFFECTS = {
   // Fly in to form a shape, then scatter. { shape: "heart" | "star" | "circle" }
   form(o) {
     const c = { count: 40, shape: "heart", ...o };
-    const radius = Math.min(innerWidth, innerHeight) * 0.36;
+    const radius = Math.min(innerWidth, viewHeight) * 0.36;
     const shape = SHAPES[c.shape];
     for (let i = 0; i < c.count; i++) {
       const [x, y] = shape(i / c.count);
@@ -608,7 +612,7 @@ const EFFECTS = {
   // Rush outward from the middle, growing (hyperspace).
   warp(o) {
     const c = { count: 60, ...o };
-    const reach = Math.max(innerWidth, innerHeight) * 0.75;
+    const reach = Math.max(innerWidth, viewHeight) * 0.75;
     for (let i = 0; i < c.count; i++) {
       spawn(
         "warp",
@@ -640,7 +644,7 @@ const EFFECTS = {
       }
       bursts.push({
         cx: rand(innerWidth * 0.1, innerWidth * 0.9),
-        cy: rand(innerHeight * 0.12, innerHeight * 0.65),
+        cy: rand(viewHeight * 0.12, viewHeight * 0.65),
         delay: b * 430,
         color: pick(colors),
         sparks,
@@ -687,7 +691,7 @@ const EFFECTS = {
         ctx.save();
         ctx.translate(
           innerWidth / 2 + p.vx * f,
-          innerHeight * 0.48 + p.vy * f + 0.5 * p.g * f * f,
+          viewHeight * 0.48 + p.vy * f + 0.5 * p.g * f * f,
         );
         ctx.rotate(p.r + p.vr * f);
         ctx.fillStyle = p.color;
@@ -708,12 +712,12 @@ const EFFECTS = {
       "#845ef7",
     ];
     const cx = innerWidth / 2;
-    const cy = innerHeight * 0.95;
-    const outer = Math.min(innerWidth * 0.46, innerHeight * 0.85);
+    const cy = viewHeight * 0.95;
+    const outer = Math.min(innerWidth * 0.46, viewHeight * 0.85);
     const bandWidth = outer / 14;
     const twinkles = Array.from({ length: 70 }, () => ({
       x: rand(0, innerWidth),
-      y: rand(0, innerHeight),
+      y: rand(0, viewHeight),
       phase: rand(0, Math.PI * 2),
       size: rand(4, 10),
     }));
@@ -747,7 +751,7 @@ const EFFECTS = {
     const colors = o.colors || PASTEL_COLORS;
     const pieces = Array.from({ length: 240 }, () => ({
       x: rand(0, innerWidth),
-      y: rand(-innerHeight, 0),
+      y: rand(-viewHeight, 0),
       vy: rand(2.5, 5),
       sway: rand(6, 20),
       phase: rand(0, Math.PI * 2),
@@ -771,7 +775,7 @@ const EFFECTS = {
   // Emojis shooting up from the bottom like a fountain. { icons }
   fountain(o) {
     const g = 0.35; // gravity in px per frame²
-    const maxSpeed = Math.sqrt(2 * g * innerHeight);
+    const maxSpeed = Math.sqrt(2 * g * viewHeight);
     const drops = Array.from({ length: o.count || 70 }, () => ({
       icon: pick(o.icons),
       born: rand(0, 2600),
@@ -788,7 +792,7 @@ const EFFECTS = {
         drawEmoji(
           d.icon,
           d.x + d.vx * f,
-          innerHeight + 30 + d.vy * f + 0.5 * g * f * f,
+          viewHeight + 30 + d.vy * f + 0.5 * g * f * f,
           d.size,
           d.vr * f,
         );
@@ -812,7 +816,7 @@ const EFFECTS = {
         drawEmoji(
           p.icon,
           innerWidth / 2 + p.vx * f,
-          innerHeight / 2 + p.vy * f + 0.5 * g * f * f,
+          viewHeight / 2 + p.vy * f + 0.5 * g * f * f,
           p.size,
           p.vr * f,
         );

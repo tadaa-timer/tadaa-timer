@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Countdown</title>
+    <style>
+      :root {
+        --sky-1: #74d8ff;
+        --sky-2: #1466d8;
+        --night-1: #171a52;
+        --night-2: #07091f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(
+          circle at 50% 35%,
+          var(--sky-1),
+          var(--sky-2)
+        );
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        transition: background 700ms ease;
+      }
+
+      #timer {
+        position: relative;
+        z-index: 20;
+        font-size: clamp(7rem, 30vw, 22rem);
+        font-weight: 900;
+        line-height: 0.85;
+        color: white;
+        text-shadow:
+          0 0 14px rgba(255, 255, 255, 0.55),
+          0 12px 0 rgba(0, 0, 0, 0.11),
+          0 22px 40px rgba(0, 0, 0, 0.25);
+        user-select: none;
+        transform: scale(1);
+      }
+
+      #timer.tick {
+        animation: tick 0.28s ease;
+      }
+
+      @keyframes tick {
+        0% {
+          transform: scale(1);
+        }
+        45% {
+          transform: scale(1.08);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      #fx {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      #scene {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .bubble,
+      .balloon,
+      .star,
+      .emoji-fx,
+      .rocket,
+      .car,
+      .plane,
+      .dino,
+      .fish,
+      .coin,
+      .ball {
+        position: absolute;
+        will-change: transform, opacity;
+        pointer-events: none;
+      }
+
+      .bubble {
+        border-radius: 50%;
+        border: 4px solid rgba(255, 255, 255, 0.75);
+        background: rgba(255, 255, 255, 0.17);
+        box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.5);
+        animation: bubbleUp linear forwards;
+      }
+
+      @keyframes bubbleUp {
+        from {
+          transform: translateY(20vh) scale(0.75);
+          opacity: 0;
+        }
+        15% {
+          opacity: 1;
+        }
+        to {
+          transform: translateY(-125vh) scale(1.2);
+          opacity: 0;
+        }
+      }
+
+      .balloon {
+        width: 54px;
+        height: 68px;
+        border-radius: 50% 50% 45% 45%;
+        box-shadow:
+          inset -10px -12px 0 rgba(0, 0, 0, 0.1),
+          inset 12px 10px 0 rgba(255, 255, 255, 0.25);
+        animation: balloonRise linear forwards;
+      }
+
+      .balloon::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 66px;
+        width: 2px;
+        height: 80px;
+        background: rgba(255, 255, 255, 0.7);
+      }
+
+      @keyframes balloonRise {
+        from {
+          transform: translateY(110vh) rotate(-7deg);
+        }
+        50% {
+          transform: translateY(40vh) rotate(7deg);
+        }
+        to {
+          transform: translateY(-40vh) rotate(-7deg);
+        }
+      }
+
+      .star {
+        color: #fff7a8;
+        text-shadow: 0 0 18px #fff176;
+        animation: starBurst 2.3s ease-out forwards;
+      }
+
+      @keyframes starBurst {
+        0% {
+          transform: translate(0, 0) scale(0.2) rotate(0deg);
+          opacity: 0;
+        }
+        15% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate(var(--dx), var(--dy)) scale(1.4) rotate(540deg);
+          opacity: 0;
+        }
+      }
+
+      .emoji-fx {
+        animation: emojiFly var(--dur) ease-out forwards;
+      }
+
+      @keyframes emojiFly {
+        0% {
+          transform: translate(var(--sx), var(--sy)) scale(0.3) rotate(0deg);
+          opacity: 0;
+        }
+        12% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate(var(--ex), var(--ey)) scale(1.25)
+            rotate(var(--rot));
+          opacity: 0;
+        }
+      }
+
+      .car {
+        font-size: clamp(3.5rem, 8vw, 6rem);
+        filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.24));
+        animation: raceAcross var(--dur) cubic-bezier(0.25, 0.75, 0.25, 1)
+          forwards;
+      }
+
+      @keyframes raceAcross {
+        from {
+          transform: translateX(-25vw) translateY(var(--lane)) scaleX(1);
+        }
+        to {
+          transform: translateX(130vw) translateY(var(--lane)) scaleX(1);
+        }
+      }
+
+      .rocket {
+        font-size: clamp(4rem, 9vw, 7rem);
+        filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.22));
+        animation: rocketLaunch 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+
+      @keyframes rocketLaunch {
+        0% {
+          transform: translate(0, 35vh) rotate(-45deg) scale(0.6);
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate(55vw, -90vh) rotate(-35deg) scale(1.2);
+          opacity: 0;
+        }
+      }
+
+      .plane {
+        font-size: clamp(4rem, 10vw, 7rem);
+        animation: planeLoop 3.6s ease-in-out forwards;
+      }
+
+      @keyframes planeLoop {
+        0% {
+          transform: translate(-25vw, 65vh) rotate(-15deg);
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        45% {
+          transform: translate(45vw, 12vh) rotate(-28deg);
+        }
+        75% {
+          transform: translate(85vw, 34vh) rotate(15deg);
+        }
+        100% {
+          transform: translate(135vw, -20vh) rotate(-18deg);
+          opacity: 0;
+        }
+      }
+
+      .dino {
+        font-size: clamp(4rem, 10vw, 7rem);
+        animation: dinoBounce 3s ease-in-out forwards;
+      }
+
+      @keyframes dinoBounce {
+        0% {
+          transform: translate(-20vw, 55vh) rotate(-8deg);
+        }
+        20% {
+          transform: translate(8vw, 25vh) rotate(8deg);
+        }
+        40% {
+          transform: translate(32vw, 55vh) rotate(-8deg);
+        }
+        60% {
+          transform: translate(58vw, 22vh) rotate(8deg);
+        }
+        80% {
+          transform: translate(82vw, 55vh) rotate(-8deg);
+        }
+        100% {
+          transform: translate(125vw, 27vh) rotate(8deg);
+        }
+      }
+
+      .fish {
+        font-size: clamp(3rem, 7vw, 5rem);
+        animation: fishSwim var(--dur) ease-in-out forwards;
+      }
+
+      @keyframes fishSwim {
+        0% {
+          transform: translateX(-20vw) translateY(var(--y)) scaleX(-1);
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        50% {
+          transform: translateX(50vw) translateY(calc(var(--y) - 60px))
+            scaleX(-1);
+        }
+        100% {
+          transform: translateX(125vw) translateY(var(--y)) scaleX(-1);
+          opacity: 0;
+        }
+      }
+
+      .coin {
+        font-size: clamp(2.4rem, 6vw, 4.5rem);
+        animation: coinRain var(--dur) linear forwards;
+      }
+
+      @keyframes coinRain {
+        0% {
+          transform: translateY(-20vh) rotate(0deg);
+          opacity: 0;
+        }
+        8% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(125vh) rotate(900deg);
+          opacity: 0;
+        }
+      }
+
+      .ball {
+        font-size: clamp(3rem, 8vw, 6rem);
+        animation: ballBounce var(--dur) ease-in forwards;
+      }
+
+      @keyframes ballBounce {
+        0% {
+          transform: translate(-15vw, -20vh) rotate(0deg);
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        35% {
+          transform: translate(32vw, 62vh) rotate(300deg);
+        }
+        55% {
+          transform: translate(58vw, 25vh) rotate(540deg);
+        }
+        78% {
+          transform: translate(88vw, 68vh) rotate(800deg);
+        }
+        100% {
+          transform: translate(125vw, 38vh) rotate(1080deg);
+          opacity: 0;
+        }
+      }
+
+      body.dark {
+        background: radial-gradient(
+          circle at 50% 35%,
+          var(--night-1),
+          var(--night-2)
+        );
+      }
+
+      #controls {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        display: flex;
+        gap: 12px;
+      }
+      #controls button {
+        font-size: 1.2rem;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: bold;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="controls">
+      <button id="startBtn">Start</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+
+    <div id="timer" aria-live="polite">60</div>
+    <div id="scene"></div>
+    <canvas id="fx"></canvas>
+
+    <script>
+      const timer = document.getElementById("timer");
+      const scene = document.getElementById("scene");
+      const canvas = document.getElementById("fx");
+      const ctx = canvas.getContext("2d");
+
+      let remaining = 60;
+      let celebrationStarted = false;
+      let particles = [];
+      let rafId = null;
+
+      const colors = [
+        "#ff3366",
+        "#ffd43b",
+        "#38d9a9",
+        "#4dabf7",
+        "#845ef7",
+        "#ff922b",
+        "#f06595",
+        "#ffffff",
+      ];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(innerWidth * dpr);
+        canvas.height = Math.floor(innerHeight * dpr);
+        canvas.style.width = innerWidth + "px";
+        canvas.style.height = innerHeight + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeCanvas();
+      addEventListener("resize", resizeCanvas);
+
+      function tick() {
+        if (remaining <= 0) {
+          timer.textContent = "0";
+          startRandomCelebration();
+          return;
+        }
+        remaining -= 1;
+        timer.textContent = remaining;
+        timer.classList.remove("tick");
+        void timer.offsetWidth;
+        timer.classList.add("tick");
+        if (remaining === 0) startRandomCelebration();
+      }
+
+      let countdown = null;
+
+      function startCountdown() {
+        if (countdown || celebrationStarted) return;
+        countdown = setInterval(() => {
+          tick();
+          if (remaining <= 0) {
+            clearInterval(countdown);
+            countdown = null;
+          }
+        }, 1000);
+      }
+
+      function resetCountdown() {
+        if (countdown) {
+          clearInterval(countdown);
+          countdown = null;
+        }
+        clearScene();
+        remaining = 60;
+        celebrationStarted = false;
+        timer.textContent = "60";
+        timer.style.opacity = "1";
+        document.body.style.background = "";
+      }
+
+      document
+        .getElementById("startBtn")
+        .addEventListener("click", startCountdown);
+      document
+        .getElementById("resetBtn")
+        .addEventListener("click", resetCountdown);
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function clearScene() {
+        scene.innerHTML = "";
+        particles = [];
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        document.body.classList.remove("dark");
+      }
+
+      function startRandomCelebration() {
+        if (celebrationStarted) return;
+        celebrationStarted = true;
+        timer.style.opacity = "0.18";
+        const animations = [
+          fireworks,
+          confettiBlast,
+          raceCars,
+          balloonParty,
+          starExplosion,
+          rocketLaunch,
+          planeParade,
+          dinoDash,
+          bubbleStorm,
+          fishParty,
+          coinShower,
+          monsterBounce,
+          superheroSky,
+          sportsBounce,
+          constructionCrew,
+          builderCheer,
+          toolBoxBurst,
+          brickShower,
+          jungleJump,
+        ];
+        pick(animations)();
+      }
+
+      function animateParticles(drawFn) {
+        const start = performance.now();
+        const duration = 5200;
+        function frame(now) {
+          ctx.clearRect(0, 0, innerWidth, innerHeight);
+          drawFn(now - start);
+          if (now - start < duration) rafId = requestAnimationFrame(frame);
+          else ctx.clearRect(0, 0, innerWidth, innerHeight);
+        }
+        rafId = requestAnimationFrame(frame);
+      }
+
+      function fireworks() {
+        document.body.classList.add("dark");
+        const bursts = [];
+        for (let b = 0; b < 9; b++) {
+          const cx = rand(innerWidth * 0.1, innerWidth * 0.9);
+          const cy = rand(innerHeight * 0.12, innerHeight * 0.65);
+          const delay = b * 430;
+          const color = pick(colors);
+          const sparks = [];
+          for (let i = 0; i < 46; i++) {
+            const a = (Math.PI * 2 * i) / 46 + rand(-0.08, 0.08);
+            const speed = rand(55, 175);
+            sparks.push({ a, speed, size: rand(2, 5) });
+          }
+          bursts.push({ cx, cy, delay, color, sparks });
+        }
+        animateParticles((t) => {
+          bursts.forEach((b) => {
+            const age = (t - b.delay) / 1000;
+            if (age < 0 || age > 2) return;
+            b.sparks.forEach((s) => {
+              const dist = s.speed * age;
+              const x = b.cx + Math.cos(s.a) * dist;
+              const y = b.cy + Math.sin(s.a) * dist + 55 * age * age;
+              ctx.globalAlpha = Math.max(0, 1 - age / 2);
+              ctx.fillStyle = b.color;
+              ctx.beginPath();
+              ctx.arc(x, y, s.size, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          });
+          ctx.globalAlpha = 1;
+        });
+      }
+
+      function confettiBlast() {
+        const pieces = Array.from({ length: 280 }, () => ({
+          x: innerWidth / 2,
+          y: innerHeight * 0.48,
+          vx: rand(-9, 9),
+          vy: rand(-15, -5),
+          g: rand(0.22, 0.36),
+          r: rand(0, Math.PI * 2),
+          vr: rand(-0.25, 0.25),
+          w: rand(5, 12),
+          h: rand(8, 18),
+          color: pick(colors),
+        }));
+        animateParticles(() => {
+          pieces.forEach((p) => {
+            p.vy += p.g;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.r += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.r);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+        });
+      }
+
+      function raceCars() {
+        const cars = ["🏎️", "🚗", "🚙", "🏁"];
+        for (let i = 0; i < 14; i++) {
+          const el = document.createElement("div");
+          el.className = "car";
+          el.textContent = pick(cars);
+          el.style.setProperty("--lane", `${8 + i * 6.2}vh`);
+          el.style.setProperty("--dur", `${rand(1.4, 3.2)}s`);
+          el.style.animationDelay = `${rand(0, 1.7)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function balloonParty() {
+        for (let i = 0; i < 36; i++) {
+          const el = document.createElement("div");
+          el.className = "balloon";
+          el.style.left = `${rand(0, 96)}vw`;
+          el.style.background = pick(colors);
+          el.style.animationDuration = `${rand(3.1, 5.8)}s`;
+          el.style.animationDelay = `${rand(0, 1.5)}s`;
+          el.style.transform = `scale(${rand(0.7, 1.25)})`;
+          scene.appendChild(el);
+        }
+      }
+
+      function starExplosion() {
+        for (let i = 0; i < 90; i++) {
+          const el = document.createElement("div");
+          el.className = "star";
+          el.textContent = "★";
+          el.style.left = "50vw";
+          el.style.top = "50vh";
+          el.style.fontSize = `${rand(20, 60)}px`;
+          el.style.setProperty("--dx", `${rand(-55, 55)}vw`);
+          el.style.setProperty("--dy", `${rand(-55, 55)}vh`);
+          el.style.animationDelay = `${rand(0, 0.7)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function rocketLaunch() {
+        document.body.classList.add("dark");
+        for (let i = 0; i < 14; i++) {
+          const el = document.createElement("div");
+          el.className = "rocket";
+          el.textContent = i % 3 === 0 ? "🛸" : "🚀";
+          el.style.left = `${rand(-15, 55)}vw`;
+          el.style.top = `${rand(35, 95)}vh`;
+          el.style.animationDelay = `${i * 0.22}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function planeParade() {
+        const planes = ["✈️", "🛩️", "🚁"];
+        for (let i = 0; i < 12; i++) {
+          const el = document.createElement("div");
+          el.className = "plane";
+          el.textContent = pick(planes);
+          el.style.left = `${-20 - i * 5}vw`;
+          el.style.top = `${rand(-5, 22)}vh`;
+          el.style.animationDelay = `${i * 0.22}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function dinoDash() {
+        const dinos = ["🦖", "🦕", "🐊"];
+        for (let i = 0; i < 11; i++) {
+          const el = document.createElement("div");
+          el.className = "dino";
+          el.textContent = pick(dinos);
+          el.style.left = `${-25 - i * 9}vw`;
+          el.style.top = `${rand(22, 48)}vh`;
+          el.style.animationDelay = `${i * 0.25}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function bubbleStorm() {
+        for (let i = 0; i < 90; i++) {
+          const el = document.createElement("div");
+          el.className = "bubble";
+          const s = rand(18, 90);
+          el.style.width = `${s}px`;
+          el.style.height = `${s}px`;
+          el.style.left = `${rand(-5, 98)}vw`;
+          el.style.top = `${rand(70, 120)}vh`;
+          el.style.animationDuration = `${rand(2.2, 5.4)}s`;
+          el.style.animationDelay = `${rand(0, 1.5)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function fishParty() {
+        const fish = ["🐠", "🐟", "🐡", "🦈", "🐙"];
+        document.body.style.background = "linear-gradient(#35c5ff, #0754a8)";
+        for (let i = 0; i < 28; i++) {
+          const el = document.createElement("div");
+          el.className = "fish";
+          el.textContent = pick(fish);
+          el.style.left = `${rand(-35, -8)}vw`;
+          el.style.top = "0";
+          el.style.setProperty("--y", `${rand(8, 88)}vh`);
+          el.style.setProperty("--dur", `${rand(2.5, 5)}s`);
+          el.style.animationDelay = `${rand(0, 1.8)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function coinShower() {
+        const things = ["⭐", "🪙", "💎", "🍭"];
+        for (let i = 0; i < 80; i++) {
+          const el = document.createElement("div");
+          el.className = "coin";
+          el.textContent = pick(things);
+          el.style.left = `${rand(0, 98)}vw`;
+          el.style.top = `${rand(-45, -5)}vh`;
+          el.style.setProperty("--dur", `${rand(2.3, 4.8)}s`);
+          el.style.animationDelay = `${rand(0, 1.8)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function monsterBounce() {
+        const icons = ["👾", "🤖", "🐲", "🦄", "🐸", "🐵"];
+        for (let i = 0; i < 42; i++) {
+          const el = document.createElement("div");
+          el.className = "emoji-fx";
+          el.textContent = pick(icons);
+          el.style.left = "50vw";
+          el.style.top = "50vh";
+          el.style.fontSize = `${rand(32, 80)}px`;
+          el.style.setProperty("--sx", "0px");
+          el.style.setProperty("--sy", "0px");
+          el.style.setProperty("--ex", `${rand(-62, 62)}vw`);
+          el.style.setProperty("--ey", `${rand(-58, 58)}vh`);
+          el.style.setProperty("--rot", `${rand(-720, 720)}deg`);
+          el.style.setProperty("--dur", `${rand(1.8, 3.8)}s`);
+          el.style.animationDelay = `${rand(0, 0.9)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function superheroSky() {
+        const heroes = ["🦸", "🦸‍♀️", "⚡", "🌟", "💥"];
+        for (let i = 0; i < 28; i++) {
+          const el = document.createElement("div");
+          el.className = "emoji-fx";
+          el.textContent = pick(heroes);
+          el.style.left = `${rand(4, 96)}vw`;
+          el.style.top = `${rand(48, 98)}vh`;
+          el.style.fontSize = `${rand(34, 82)}px`;
+          el.style.setProperty("--sx", "0px");
+          el.style.setProperty("--sy", "0px");
+          el.style.setProperty("--ex", `${rand(-24, 24)}vw`);
+          el.style.setProperty("--ey", `${rand(-90, -45)}vh`);
+          el.style.setProperty("--rot", `${rand(-100, 100)}deg`);
+          el.style.setProperty("--dur", `${rand(1.8, 3.4)}s`);
+          el.style.animationDelay = `${rand(0, 1.2)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function sportsBounce() {
+        const balls = ["⚽", "🏀", "🏈", "⚾", "🎾"];
+        for (let i = 0; i < 22; i++) {
+          const el = document.createElement("div");
+          el.className = "ball";
+          el.textContent = pick(balls);
+          el.style.left = `${rand(-15, 25)}vw`;
+          el.style.top = `${rand(-10, 15)}vh`;
+          el.style.setProperty("--dur", `${rand(1.8, 3.4)}s`);
+          el.style.animationDelay = `${rand(0, 1.7)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function constructionCrew() {
+        const vehicles = ["🚜", "🚧", "🏗️", "🚛", "🦺"];
+        for (let i = 0; i < 18; i++) {
+          const el = document.createElement("div");
+          el.className = "car";
+          el.textContent = pick(vehicles);
+          el.style.setProperty("--lane", `${10 + i * 4.8}vh`);
+          el.style.setProperty("--dur", `${rand(1.8, 3.8)}s`);
+          el.style.animationDelay = `${rand(0, 1.8)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function builderCheer() {
+        const builders = ["👷", "👷‍♀️", "🚜", "🚧", "🏗️"];
+        for (let i = 0; i < 34; i++) {
+          const el = document.createElement("div");
+          el.className = "emoji-fx";
+          el.textContent = pick(builders);
+          el.style.left = `${rand(0, 100)}vw`;
+          el.style.top = `${rand(52, 100)}vh`;
+          el.style.fontSize = `${rand(34, 78)}px`;
+          el.style.setProperty("--sx", "0px");
+          el.style.setProperty("--sy", "0px");
+          el.style.setProperty("--ex", `${rand(-16, 16)}vw`);
+          el.style.setProperty("--ey", `${rand(-55, -22)}vh`);
+          el.style.setProperty("--rot", `${rand(-180, 180)}deg`);
+          el.style.setProperty("--dur", `${rand(1.5, 3)}s`);
+          el.style.animationDelay = `${rand(0, 1.1)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function toolBoxBurst() {
+        const tools = ["🛠️", "🔧", "🔩", "🪛", "🧰", "📏"];
+        for (let i = 0; i < 48; i++) {
+          const el = document.createElement("div");
+          el.className = "emoji-fx";
+          el.textContent = pick(tools);
+          el.style.left = "50vw";
+          el.style.top = "50vh";
+          el.style.fontSize = `${rand(30, 72)}px`;
+          el.style.setProperty("--sx", "0px");
+          el.style.setProperty("--sy", "0px");
+          el.style.setProperty("--ex", `${rand(-60, 60)}vw`);
+          el.style.setProperty("--ey", `${rand(-58, 45)}vh`);
+          el.style.setProperty("--rot", `${rand(-720, 720)}deg`);
+          el.style.setProperty("--dur", `${rand(1.8, 3.6)}s`);
+          el.style.animationDelay = `${rand(0, 0.8)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function brickShower() {
+        const bricks = ["🧱", "🪨", "🚧", "⭐"];
+        for (let i = 0; i < 70; i++) {
+          const el = document.createElement("div");
+          el.className = "coin";
+          el.textContent = pick(bricks);
+          el.style.left = `${rand(0, 98)}vw`;
+          el.style.top = `${rand(-45, -5)}vh`;
+          el.style.setProperty("--dur", `${rand(2.3, 4.8)}s`);
+          el.style.animationDelay = `${rand(0, 1.8)}s`;
+          scene.appendChild(el);
+        }
+      }
+
+      function jungleJump() {
+        const jungleFriends = ["🦁", "🐯", "🐘", "🦒", "🐒", "🦜"];
+        for (let i = 0; i < 34; i++) {
+          const el = document.createElement("div");
+          el.className = "emoji-fx";
+          el.textContent = pick(jungleFriends);
+          el.style.left = `${rand(0, 100)}vw`;
+          el.style.top = `${rand(44, 96)}vh`;
+          el.style.fontSize = `${rand(36, 82)}px`;
+          el.style.setProperty("--sx", "0px");
+          el.style.setProperty("--sy", "0px");
+          el.style.setProperty("--ex", `${rand(-20, 20)}vw`);
+          el.style.setProperty("--ey", `${rand(-58, -18)}vh`);
+          el.style.setProperty("--rot", `${rand(-360, 360)}deg`);
+          el.style.setProperty("--dur", `${rand(1.6, 3.2)}s`);
+          el.style.animationDelay = `${rand(0, 1.1)}s`;
+          scene.appendChild(el);
+        }
+      }
+    </script>
+  </body>
+</html>

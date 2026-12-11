@@ -1,2 +1,2 @@
 # tadaa-timer
-A playful countdown timer for kids that ends with a surprise animation, turning tooth brushing, staying quiet and other waiting moments into a fun challenge.
+Tadaa Timer turns "just wait a minute" into a game. Set a countdown for brushing teeth, staying still or keeping quiet, or any other activity that your kid finds a challenge. When the time is up, a random surprise animation celebrates the finish. Tadaa! 🎉
